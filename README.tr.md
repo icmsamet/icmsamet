@@ -1,45 +1,53 @@
 <div align="center">
   <a href="https://icmsamet.com">
-    <img src="assets/hero-tr.svg" width="100%" alt="Samet İçim — Proje çözüm ortağı. Aklınızdaki işi anlatın, hallederiz.">
+    <img src="assets/hero-tr.svg" width="100%" alt="Samet İçim — Proje çözüm ortağı. Aklınızdaki işi anlatın, birlikte halledelim.">
   </a>
   <p><a href="https://github.com/icmsamet">English</a> · <b>Türkçe</b></p>
 </div>
 
-## Ne yapıyoruz
+## Ne yapıyorum
 
 <img align="right" src="assets/mascot-thinking.svg" width="200" alt="Samet'in maskotu düşünüyor, sonra aklına fikir geliyor">
 
-Çekirdeğimiz yazılım ve oyun; üretim ve etkinlik işlerini de yürütüyoruz. Projeniz tam olarak birine oturmuyorsa sorun değil, aklınızdaki işi anlatın.
+Çekirdek işim yazılım ve oyun; 3D baskı ve donanım işlerini de yürütüyorum. Projeniz bu başlıklardan birine tam oturmuyorsa da yazın, birlikte bakalım.
 
-- **Oyun geliştirme:** Unity ve C# ile PC ve mobil oyunlar. Oynanış sistemleri, bölüm ve arayüz akışı, kayıt ve ilerleme yapısı, performans optimizasyonu ve yayına hazır build.
-- **Özel uygulamalar:** tek bir işi düzgün yapsın diye yazılan masaüstü ve mobil uygulamalar. Şirket içi araçlar, kontrol panelleri, veri girişi ve raporlama ekranları.
-- **Otomasyon sistemleri:** elle tekrar tekrar yapılan işleri kendi başına çalışan bir yapıya çeviriyoruz. Dosya işlemleri, sistemler arası veri aktarımı, zamanlanmış görevler, cihaz kontrolü.
-- **Donanım ve robotik:** fiziksel dünyayla konuşan yazılım. Sensörler, motor ve sürücü kontrolü, seri port ve ağ haberleşmesi, bir de kullanacak kişinin karşısına çıkan arayüz.
-- **Devralınan projeler:** elinizde kalmış bir kod tabanı, duraklamış bir proje ya da çalışan ama yetmeyen bir sistem. Önce mevcut durumu okuyup ne gerektiğini açıkça söylüyor, sonra oradan devam ediyoruz.
-- **3D baskı ve üretim:** parça tasarımı, prototip ve seri baskı. Ürün fikrinden elle tutulur örneğe.
-- **Listede olmayan işler:** kendimiz yapamıyorsak doğru üretici ya da tedarikçiyi bulup işi baştan sona biz yönetiyoruz. Muhatabınız tek: biz.
+- **Oyun geliştirme:** PC ve mobil oyunların fikir aşamasından geliştirilmesine kadar tüm süreçleri: oyun mekanikleri, kullanıcı deneyimi, arayüz tasarımı, ilerleme sistemleri ve yayın hazırlığı.
+- **Özel uygulamalar:** tek bir işi düzgün yapsın diye yazılan masaüstü ve mobil uygulamalar: şirket içi araçlar, kontrol panelleri, veri girişi ve raporlama ekranları.
+- **Otomasyon sistemleri:** elle tekrar tekrar yapılan işleri kendi kendine çalışan bir sisteme çeviriyorum: dosya işlemleri, sistemler arası veri aktarımı, zamanlanmış görevler, cihaz kontrolü.
+- **Donanım ve robotik:** fiziksel dünyayla konuşan yazılım: sensörler, motor ve sürücü kontrolü, seri port ve ağ haberleşmesi, bir de bunu kullanacak kişinin karşısına çıkan arayüz.
+- **Devralınan projeler:** elinizde kalmış bir kod tabanı, duraklamış bir proje ya da çalışan ama yetmeyen bir sistem. Önce mevcut durumu inceleyip ne gerektiğini açıkça söylüyorum, sonra kaldığı yerden devam ediyorum.
+- **3D baskı, üretim ve kiralama:** parça tasarımı, prototip ve seri baskı. Ürün fikrinden elle tutulur örneğe: modelleme, malzeme seçimi, baskı ve son işlem.
+- **Listede olmayan işler:** ihtiyacınız buradaki başlıklardan hiçbirine uymuyorsa yine de yazın. Kendim yapamıyorsam birlikte çalıştığım üretici ve tedarikçilerden doğru olanı buluyor, işi baştan sona ben yönetiyorum. Siz tek bir muhatapla konuşursunuz.
 
 <br clear="right">
 
+## Neler yaptım
+
+Herkese açık paylaşabildiğim işlerden bir seçki. Stüdyo projelerinin çoğu gizlilik anlaşması kapsamında olduğu için burada yok. [Tüm işler →](https://icmsamet.com/isler)
+
+<a href="https://icmsamet.com/isler"><img src="assets/work-tr.svg" width="100%" alt="Neler yaptım: Police Bike Simulator, Vera Lojistik Promosyon Tırı, Roller Coaster Rush, Işın Kılıcı Masa Lambası, Agents.io, Şarkılı Fotoğraf Çerçevesi, Ne Yiyelim?, RigLab, Vortex.io, Clicker Anahtarlıklar, Fashion Famous, Ahtapot Oyun Kolu Standı, Fashion Challenge: Catwalk Run, Neon Promosyon Gözlüğü, Golden Punch Online"></a>
+
 ## Ne dediler
 
-<a href="https://icmsamet.com/#yorumlar"><img src="assets/reviews-tr.svg" width="100%" alt="Bionluk'ta 19 müşteri değerlendirmesinden 5 üzerinden 4.97"></a>
+[Bionluk](https://bionluk.com/abdulsameticim) üzerinden alınan değerlendirmeler. Hepsi gerçek, hiçbiri düzenlenmedi.
 
-## Nasıl çalışıyoruz?
-
-| 1 · Konuşalım | 2 · Kapsam ve teklif | 3 · Geliştirme | 4 · Teslim ve sonrası |
-|---|---|---|---|
-| Problemi ve elinizdekini dinliyoruz. Ne gerektiğini, nelerin gerekmediğini birlikte netleştiriyoruz. | Ne yapılacağını, ne kadar süreceğini ve fiyatını yazılı veriyoruz. Sürprizi işin başında konuşuyoruz. | Düzenli aralıklarla çalışan sürüm gösteriyoruz. Yön yanlışsa ilk demoda ortaya çıkıyor. | Kaynak kod, kurulum ve nasıl çalıştığı sizde kalır. Teslimden sonra da yanınızdayız. |
+<a href="https://icmsamet.com/#yorumlar"><img src="assets/reviews-tr.svg" width="100%" alt="Bionluk'ta 4.8 puan, 40 sipariş ve müşteri yorumları"></a>
 
 ## Hakkımda
 
 <img align="left" src="assets/mascot/about.webp" width="190" alt="Samet'in maskotu kollarını kavuşturmuş">
 
-8 yıllık deneyime sahip bir yazılım ve oyun geliştiricisiyim. Bu sürenin 5 yılında oyun sektöründe olmak üzere birçok farklı teknik proje üzerinde çalıştım.
+8 yıllık profesyonel deneyimim boyunca yazılım geliştirme, ürün tasarımı ve mühendislik odaklı projeler üzerinde çalıştım. Bu deneyimin 5 yılını oyun sektöründe edindim.
 
-Ana uzmanlık alanlarım Unity ve C# olsa da kendimi belirli bir alanla sınırlamıyorum. Oyunlar, uygulamalar, otomasyon sistemleri, multiplayer projeler, donanım tabanlı sistemler, robotik ve çeşitli özel çözümler üzerinde çalıştım.
+Çalışma alanım yalnızca yazılım geliştirmeyle sınırlı değil. Oyun ve uygulama geliştirme, multiplayer sistemler, otomasyon, elektronik, robotik, donanım entegrasyonu ve özel mühendislik çözümleri gibi farklı disiplinlerde projeler geliştiriyorum.
 
-Sadece kod yazmaktan fazlasını gerektiren projelerden keyif alıyorum: problemi anlamak, doğru yaklaşımı bulmak ve bir fikri gerçekten çalışan bir ürüne dönüştürmek. Kapsam tek kişiyi aştığında birlikte çalıştığım geliştiricilerle ekip kurup ilerliyoruz; muhatabınız yine ben oluyorum.
+Projelerde yalnızca teknik uygulamaya değil, problemin doğru tanımlanmasına, çözümün tasarlanmasına ve sürdürülebilir bir yapıyla hayata geçirilmesine odaklanıyorum. Fikir aşamasından çalışan bir ürüne uzanan sürecin farklı aşamalarında sorumluluk almayı seviyorum.
+
+İster mevcut bir sistemin geliştirilmesi, ister sıfırdan yeni bir ürün ortaya çıkarılması olsun; farklı disiplinleri bir araya getiren, araştırma ve üretim gerektiren projelere açığım.
+
+Projenin kapsamı gerektiğinde birlikte çalıştığım uzmanlarla ekip oluşturarak ilerliyorum. Proje boyunca iletişim, koordinasyon ve teknik süreçlerin takibi doğrudan benim tarafımdan yürütülüyor.
+
+Bir fikriniz, teknik bir probleminiz veya geliştirmek istediğiniz bir projeniz varsa, bunu birlikte çalışan bir ürüne dönüştürebiliriz.
 
 <br clear="left">
 
@@ -47,16 +55,18 @@ Sadece kod yazmaktan fazlasını gerektiren projelerden keyif alıyorum: problem
 
 <img align="right" src="assets/mascot/full.webp" width="200" alt="Samet'in maskotu ayakta duruyor">
 
-Problemin kısa bir tarifi, aklınızdaki fikir ve varsa teslim tarihi başlamak için yeterli. Genelde aynı gün dönüyoruz; işin bize uygun olup olmadığını da açıkça söylüyoruz.
+Başlangıç için projenizi kısaca anlatmanız, beklentilerinizi ve varsa teslim tarihinizi paylaşmanız yeterli. Detayları birlikte değerlendiriyor, genellikle aynı gün içerisinde size geri dönüş yapıyorum.
 
 <p>
   <a href="https://icmsamet.com/#iletisim"><img src="assets/button/start-tr.svg" height="42" alt="Projenizi anlatın"></a>
   <a href="https://icmsamet.com"><img src="assets/button/icmsamet-com.svg" height="42" alt="icmsamet.com"></a>
   <a href="https://www.linkedin.com/in/sameticim"><img src="assets/button/linkedin.svg" height="42" alt="LinkedIn"></a>
   <a href="https://www.instagram.com/icmsamet"><img src="assets/button/instagram.svg" height="42" alt="Instagram"></a>
+  <a href="https://www.youtube.com/@icmsamet"><img src="assets/button/youtube.svg" height="42" alt="YouTube"></a>
+  <a href="https://www.tiktok.com/@icmsamet"><img src="assets/button/tiktok.svg" height="42" alt="TikTok"></a>
 </p>
 
-✉️ [icmsamet@gmail.com](mailto:icmsamet@gmail.com)
+✉️ [iletisim@icmsamet.com](mailto:iletisim@icmsamet.com)
 
 <br clear="right">
 

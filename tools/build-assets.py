@@ -7,7 +7,7 @@ işler, fontlar, maskot ve imza oradan okunur; README'deki görseller siteyle
 aynı kalır. Sitede içerik değişince bu betiği yeniden çalıştır.
 
     python3 -m pip install fonttools brotli    # bir kez
-    brew install webp                          # cwebp: düşünen maskot kareleri
+    brew install webp                          # cwebp: düşünen maskot ve iş görselleri
     python3 tools/build-assets.py --site ../icmsametWebSite
 
 Çıktı assets/ altına yazılır. SVG'ler kendi içinde tamdır: font ve görseller
@@ -169,6 +169,21 @@ def png_to_webp(path, height):
         return out.read_bytes()
 
 
+def cover_webp(b, w, h):
+    """CSS object-fit:cover gibi ortadan kırpar, w×h'ye indirir; küçük kaynak büyütülmez."""
+    if not shutil.which("cwebp"):
+        sys.exit("cwebp gerekli: brew install webp")
+    sw, sh = webp_size(b)
+    cw, ch = min(sw, round(sh * w / h)), min(sh, round(sw * h / w))
+    size = ["-resize", str(w), str(h)] if cw > w else []
+    with tempfile.TemporaryDirectory() as d:
+        src, out = Path(d) / "i.webp", Path(d) / "o.webp"
+        src.write_bytes(b)
+        subprocess.run(["cwebp", "-quiet", "-q", "80", "-crop", str((sw - cw) // 2), str((sh - ch) // 2),
+                        str(cw), str(ch), *size, str(src), "-o", str(out)], check=True)
+        return out.read_bytes()
+
+
 class Svg:
     def __init__(self, w, h, title):
         self.w, self.h, self.title = w, h, title
@@ -207,42 +222,6 @@ HONEY = ('<radialGradient id="honey" cx="32%" cy="22%" r="120%">'
          f'<stop offset="1" stop-color="{C["balDeep"]}"/></radialGradient>')
 
 
-def blob_path(cx, cy, r, k=(1, .94, 1.05, .97, 1.03, .95, 1.02, .98)):
-    """Düzensiz, yumuşak kapalı eğri (site hero'sundaki bal lekesi)."""
-    n = len(k)
-    p = [(cx + r * k[i] * math.cos(2 * math.pi * i / n - math.pi / 2),
-          cy + r * k[i] * math.sin(2 * math.pi * i / n - math.pi / 2)) for i in range(n)]
-    d = f"M{p[0][0]:.1f} {p[0][1]:.1f}"
-    for i in range(n):
-        p0, p1, p2, p3 = p[i - 1], p[i], p[(i + 1) % n], p[(i + 2) % n]
-        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
-        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
-        d += f"C{c1[0]:.1f} {c1[1]:.1f} {c2[0]:.1f} {c2[1]:.1f} {p2[0]:.1f} {p2[1]:.1f}"
-    return d + "Z"
-
-
-def star_path(cx, cy, r):
-    pts = []
-    for i in range(10):
-        rr = r if i % 2 == 0 else r * .46
-        a = math.pi / 5 * i - math.pi / 2
-        pts.append(f"{cx + rr * math.cos(a):.2f} {cy + rr * math.sin(a):.2f}")
-    return "M" + "L".join(pts) + "Z"
-
-
-def stars(svg, x, cy, size, rating, uid):
-    """Beş yıldız; kesirli puan bal dolgunun genişliğiyle gösterilir."""
-    gap = size * .22
-    shapes = "".join(f'<path d="{star_path(x + size / 2 + i * (size + gap), cy, size / 2)}"/>'
-                     for i in range(5))
-    full = 5 * size + 4 * gap
-    filled = x + full * rating / 5 if rating < 5 else x + full
-    svg.defs.append(f'<clipPath id="st{uid}"><rect x="{x}" y="{cy - size}" '
-                    f'width="{filled - x:.2f}" height="{size * 2}"/></clipPath>')
-    return (f'<g fill="{C["balSoft"]}">{shapes}</g>'
-            f'<g fill="{C["bal"]}" clip-path="url(#st{uid})">{shapes}</g>'), full
-
-
 def fill_vars(s, v):
     return re.sub(r"\{\{(\w+)\}\}", lambda m: v[m.group(1)], s)
 
@@ -256,6 +235,7 @@ def stats_vars():
         per.append(sum(d) / len(d) if d else 5)
     return {
         "yil": str(date.today().year - 2018),
+        "is": str(sum(w.get("tur") != "davet" for w in SITE.c["isler"]["ogeler"])),
         "yorum": str(len(rs)),
         "musteri": str(len({r["ad"] for r in rs})),
         "puan": f"{sum(per) / len(per):.2f}",
@@ -265,10 +245,9 @@ def stats_vars():
 # ---------------------------------------------------------------- hero
 def hero(lang):
     c, v = SITE.c, stats_vars()
-    W, H = 1200, 540
-    X0, MAXW = 64, 600
+    W, X0, MAXW = 1200, 64, 640
     head = c["hero"]["baslik"][lang]
-    s = Svg(W, H, f"Samet İçim — {head}")
+    s = Svg(W, 0, f"Samet İçim — {head}")  # yükseklik aşağıda, içerik ölçülünce
     b = s.body
 
     # Başlık: site *yıldız* ile vurguluyor; yoksa virgülden bölüp ikinci satır bal.
@@ -282,23 +261,42 @@ def hero(lang):
         lines = [head, ""]
     hs = min(58, MAXW / max(measure(t, "B", 800, 1) for t in lines if t))
 
-    s.defs += [
-        f'<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>',
-        HONEY, SHADOW,
-    ]
+    # ---- ölçüler: kartın yüksekliği metne göre çıkar, sitede metin uzayınca taşmaz
+    y = 148
+    y1 = y + 24 + hs * .86
+    y2 = y1 + hs * 1.06
+    lede = wrap(c["hero"]["aciklama"][lang], "N", 400, 17, MAXW)
+    yl = y2 + 56
+    top = yl + (len(lede) - 1) * 27 + 34
 
-    # ---- sağ: yalnızca el sallayan maskot. Bal lekesi, kesikli halka ve araç
-    # etiketleri sitede kaldırıldı, burada da yok.
-    CX = 952
-    b.append(f'<g clip-path="url(#card)"><rect width="{W}" height="{H}" fill="{C["bg"]}"/>')
+    gap, n = 14, len(c["rakamlar"])
+    cw = (690 - (n - 1) * gap) / n
+    stats = [(fill_vars(r["deger"][lang], v), wrap(fill_vars(r["etiket"][lang], v), "N", 700, 12.5, cw - 16))
+             for r in c["rakamlar"]]
+    vs = min(24, (cw - 22) / max(measure(val, "B", 800, 1) for val, _ in stats))
+    ch = 58 + max(len(lab) for _, lab in stats) * 17
+    H = s.h = max(540, round(top + ch + 44))
 
+    s.defs += [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>', SHADOW]
+
+    # ---- sağ: el sallayan maskot, bal dairenin içinden taşıyor. Oranlar site.css
+    # .hero-maskot ile aynı: merkez görselin %60'ında, yarıçap genişliğin %47'si.
+    # Dairenin merkez çizgisinin üstü serbest (baş ve el taşar), altı daireyle kesilir.
     wav = SITE.image("/assets/maskot/poz-el-sallayan.webp")
     mw, mh = webp_size(wav)
-    MH = 500
-    MW = MH * mw / mh
-    mx, my = CX - MW * .55, H - MH + 30  # 30px kart dışına taşar: süzülürken alt kenar açılmasın
-    b.append(f'<g class="mr"><g class="fl"><g class="wv"><image href="{data_uri(wav)}" '
-             f'x="{mx:.1f}" y="{my:.1f}" width="{MW:.1f}" height="{MH}"/></g></g></g>')
+    k = mh / mw
+    MW = min(400, (H - 48) / (k * .6 + .47))
+    MH, R = MW * k, MW * .47
+    CX = W - 44 - MW / 2
+    my = H - 24 - (MH * .6 + R)
+    CY = my + MH * .6
+    s.defs.append(f'<clipPath id="fig"><rect x="0" y="{-H}" width="{W * 2}" height="{H + CY:.1f}"/>'
+                  f'<circle cx="{CX:.1f}" cy="{CY:.1f}" r="{R:.1f}"/></clipPath>')
+    b.append(f'<g clip-path="url(#card)"><rect width="{W}" height="{H}" fill="{C["bg"]}"/>')
+    b.append(f'<g class="mr"><g class="fl"><g transform="rotate(-5 {CX:.1f} {my + MH / 2:.1f})">'
+             f'<circle cx="{CX:.1f}" cy="{CY:.1f}" r="{R:.1f}" fill="{C["balSoft"]}"/>'
+             f'<g clip-path="url(#fig)"><g class="wv"><image href="{data_uri(wav)}" '
+             f'x="{CX - MW / 2:.1f}" y="{my:.1f}" width="{MW:.1f}" height="{MH:.1f}"/></g></g></g></g></g>')
 
     # ---- sol: imza, üst başlık, başlık, açıklama, rakamlar
     d = re.search(r'\sd="([^"]+)"', (SITE.assets / "imza.svg").read_text("utf-8")).group(1)
@@ -309,13 +307,10 @@ def hero(lang):
     b.append(f'<g clip-path="url(#sigc)"><svg x="{X0 - 6}" y="36" width="{SW}" height="{SH:.1f}" '
              f'viewBox="0 0 1044 381"><path fill="{C["ink"]}" fill-rule="evenodd" d="{d}"/></svg></g>')
 
-    y = 148
     b.append(f'<g class="r" style="--d:80ms"><rect x="{X0}" y="{y - 5}" width="22" height="2" rx="1" '
              f'fill="{C["kum"]}"/>' + s.text(X0 + 34, y, c["hero"]["ustBaslik"][lang], "N", 800, 12.5,
                                              C["balInk"], ls=2.2) + "</g>")
 
-    y1 = y + 24 + hs * .86
-    y2 = y1 + hs * 1.06
     w2 = measure(lines[1], "B", 800, hs)
     b.append(f'<g class="r" style="--d:160ms">' + s.text(X0 - 2, y1, lines[0], "B", 800, hs, C["ink"])
              + s.text(X0 - 2, y2, lines[1], "B", 800, hs, C["balInk"])
@@ -323,33 +318,28 @@ def hero(lang):
                f'{X0 + w2 - 4:.1f} {y2 + 10:.1f}" fill="none" stroke="{C["bal"]}" stroke-width="5" '
                f'stroke-linecap="round"/></g>')
 
-    lede = wrap(c["hero"]["aciklama"][lang], "N", 400, 17, MAXW)
-    y = y2 + 56
     b.append('<g class="r" style="--d:240ms">'
-             + "".join(s.text(X0, y + i * 27, t, "N", 400, 17, C["ink2"]) for i, t in enumerate(lede))
+             + "".join(s.text(X0, yl + i * 27, t, "N", 400, 17, C["ink2"]) for i, t in enumerate(lede))
              + "</g>")
 
-    top = y + (len(lede) - 1) * 27 + 34
-    gap, ch = 14, 76
-    cw = (MAXW - 2 * gap) / 3
-    for i, r in enumerate(c["rakamlar"][:3]):
+    for i, (val, lab) in enumerate(stats):
         x = X0 + i * (cw + gap)
-        val, lab = fill_vars(r["deger"][lang], v), fill_vars(r["etiket"][lang], v)
-        ls = min(13, 13 * (cw - 20) / measure(lab, "N", 700, 13))
+        # Etiketi tek satır olan kutu diğerleriyle aynı yükseklikte; içerik dikeyde ortalanır.
+        oy = top + (ch - 58 - len(lab) * 17) / 2
         b.append(f'<g class="r" style="--d:{340 + i * 80}ms"><rect x="{x:.1f}" y="{top:.1f}" '
                  f'width="{cw:.1f}" height="{ch}" rx="18" fill="{C["card"]}" stroke="{C["line"]}" '
                  f'filter="url(#sh)"/>'
-                 + s.text(x + cw / 2, top + 37, val, "B", 800, 25, C["balInk"], anchor="middle")
-                 + s.text(x + cw / 2, top + 59, lab, "N", 700, ls, C["ink2"], anchor="middle")
+                 + s.text(x + cw / 2, oy + 35, val, "B", 800, vs, C["balInk"], anchor="middle")
+                 + "".join(s.text(x + cw / 2, oy + 57 + j * 17, t, "N", 700, 12.5, C["ink2"], anchor="middle")
+                           for j, t in enumerate(lab))
                  + "</g>")
-    if top + ch > H - 30:
-        sys.exit(f"hero taşıyor: rakamlar {top + ch:.0f}px'te bitiyor, kart {H}px")
 
     b.append("</g>")
     b.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="28" fill="none" stroke="{C["line"]}"/>')
 
     s.css.append(
-        f".wv{{transform-box:view-box;transform-origin:{CX}px {H + 20}px}}"
+        # Dönüş dairenin merkezinden: gövde daire kesiminin dışına hiç çıkmaz.
+        f".wv{{transform-box:view-box;transform-origin:{CX:.1f}px {CY:.1f}px}}"
         + motion(
             f".r{{animation:rv .7s {EASE} both;animation-delay:var(--d,0ms)}}"
             f".mr{{animation:rise 1s {EASE} .25s both}}"
@@ -368,84 +358,165 @@ def hero(lang):
     return s.render()
 
 
-# ---------------------------------------------------------------- yorumlar
-REVIEW_TEXT = {
-    "en": {"summary": "{yorum} reviews from {musteri} clients on Bionluk",
-           "dims": ("Communication", "Service", "Timing")},
-    "tr": {"summary": "Bionluk'ta {musteri} müşteriden {yorum} değerlendirme",
-           "dims": ("İletişim", "Hizmet", "Zamanlama")},
-}
+# ---------------------------------------------------------------- akan şeritler
+def lane(s, uid, cards, y, step, gap, reverse=False):
+    """Dikişsiz akan kart satırı. Kartlar (0,0) köşesine göre çizilmiş gelir; ikinci
+    kopya <use> ile basılır, gömülü görseller dosyada bir kez durur."""
+    span = len(cards) * step
+    inner = "".join(f'<g transform="translate({gap + i * step} {y})">{c}</g>' for i, c in enumerate(cards))
+    s.css.append(motion(f".{uid}{{animation:kay-{uid} {span / 38:.0f}s linear infinite"
+                        f"{' reverse' if reverse else ''}}}")
+                 + f"@keyframes kay-{uid}{{to{{transform:translateX(-{span}px)}}}}")
+    return f'<g class="{uid}"><g id="{uid}">{inner}</g><use href="#{uid}" x="{span}"/></g>'
 
 
-def reviews(lang):
-    rs = [r for r in SITE.c["yorumlar"]["ogeler"] if r.get("yorum")]
-    v = stats_vars()
-    t = REVIEW_TEXT[lang]
-    W, CW, CH, G = 1200, 340, 188, 16
-    TOP = 104
-    H = TOP + CH + 32
-    s = Svg(W, H, f'{v["puan"]} / 5 — {t["summary"].format(**v)}')
-    s.defs += [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>', SHADOW,
+def strip_frame(s, body, y0, y1):
+    """Krem kart, kenarlarda yumuşak kesim (sitedeki .serit) ve ince çerçeve."""
+    W, H = s.w, s.h
+    s.defs += [f'<clipPath id="card"><rect width="{W}" height="{H}" rx="28"/></clipPath>',
                f'<linearGradient id="fl"><stop offset="0" stop-color="{C["bg"]}"/>'
                f'<stop offset="1" stop-color="{C["bg"]}" stop-opacity="0"/></linearGradient>',
                f'<linearGradient id="fr"><stop offset="0" stop-color="{C["bg"]}" stop-opacity="0"/>'
                f'<stop offset="1" stop-color="{C["bg"]}"/></linearGradient>']
-    b = s.body
-    b.append(f'<g clip-path="url(#card)"><rect width="{W}" height="{H}" fill="{C["bg"]}"/>')
+    s.body.append(
+        f'<g clip-path="url(#card)"><rect width="{W}" height="{H}" fill="{C["bg"]}"/>{body}'
+        f'<rect x="0" y="{y0 - 8}" width="72" height="{y1 - y0 + 20}" fill="url(#fl)"/>'
+        f'<rect x="{W - 72}" y="{y0 - 8}" width="72" height="{y1 - y0 + 20}" fill="url(#fr)"/></g>'
+        f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="28" fill="none" stroke="{C["line"]}"/>')
 
-    # Özet satırı: ortalama, yıldız, kırılım
-    nw = measure(v["puan"], "B", 800, 46)
-    st, sw = stars(s, 40 + nw + 18, 44, 19, float(v["puan"]), "top")
-    b.append(s.text(40, 70, v["puan"], "B", 800, 46, C["balInk"]) + st
-             + s.text(40 + nw + 18, 76, t["summary"].format(**v), "N", 700, 14, C["ink2"]))
-    dims = []
-    for key, name in zip(("iletisim", "hizmet", "zamanlama"), t["dims"]):
-        d = [float(r[key]) for r in rs if key in r]
-        dims.append((name, f"{sum(d) / len(d):.2f}"))
-    x = W - 40
-    for name, val in reversed(dims):
-        b.append(s.text(x, 64, val, "N", 800, 14, C["balInk"], anchor="end"))
-        x -= measure(val, "N", 800, 14) + 6
-        b.append(s.text(x, 64, name, "N", 700, 14, C["ink2"], anchor="end"))
-        x -= measure(name, "N", 700, 14) + 22
 
-    # Kayan şerit: aynı metin iki kez yazılmışsa bir kez göster
-    seen, cards = set(), []
-    for r in rs:
-        txt = r["yorum"][lang] if isinstance(r["yorum"], dict) else r["yorum"]
-        txt = " ".join(txt.split())
-        if txt.lower() in seen:
-            continue
-        seen.add(txt.lower())
-        d = [float(r[k]) for k in ("iletisim", "hizmet", "zamanlama") if k in r]
-        cards.append((txt, sum(d) / len(d) if d else 5, r["ad"]))
+def card_bg(w, h, r):
+    """Gölge filtre değil, düz şekil: sürekli akan şeritte filtre her karede yeniden hesaplanır."""
+    return (f'<rect x="2" y="4" width="{w - 4}" height="{h}" rx="{r}" fill="#2a1a0c" opacity=".06"/>'
+            f'<rect width="{w}" height="{h}" rx="{r}" fill="{C["card"]}" stroke="{C["line"]}"/>')
 
-    def card(i, x, txt, rating, ad):
-        y = TOP
-        lines = wrap(txt, "N", 600, 14.5, CW - 48)
-        if len(lines) > 5:
-            lines = lines[:5]
-            lines[-1] = lines[-1].rstrip(".,;") + "…"
-        st, _ = stars(s, x + 24, y + 30, 15, rating, i)
+
+# ---------------------------------------------------------------- işler
+def mixed(works):
+    """Kategorileri orantılı serpiştirir. Site her açılışta karıştırıyor; burada sıra
+    sabit kalmalı ki içerik değişmeden dosya değişmesin."""
+    by = defaultdict(list)
+    for w in works:
+        by[w.get("kategori", "")].append(w)
+    return [w for _, w in sorted(((i + .5) / len(g), w) for g in by.values() for i, w in enumerate(g))]
+
+
+def fit_sentences(s, n, *font_args):
+    """n satıra sığan tam cümleler; ilk cümle bile sığmıyorsa kelimeden kesilir."""
+    out = ""
+    for t in re.split(r'(?<=[.!?”])\s+(?=[0-9A-ZÇĞİÖŞÜ“])', " ".join(s.split())):
+        if out and len(wrap(f"{out} {t}", *font_args)) > n:
+            break
+        out = f"{out} {t}".strip()
+    lines = wrap(out, *font_args)
+    if len(lines) > n:
+        lines = lines[:n]
+        lines[-1] = lines[-1].rstrip(".,;") + "…"
+    return lines
+
+
+def works(lang):
+    ws = mixed([w for w in SITE.c["isler"]["ogeler"]
+                if w.get("tur") != "davet" and w.get("gorsel") and not w.get("anaSayfaGizle")])
+    names = ", ".join(w["baslik"][lang] for w in ws)
+    W, CW, IH, G, R, P, TOP = 1200, 320, 180, 20, 20, 22, 28
+    desc = [fit_sentences(w["aciklama"][lang], 3, "N", 400, 14.5, CW - 2 * P) for w in ws]
+    CH = IH + 40 + max(map(len, desc)) * 21 + 42
+    s = Svg(W, TOP + 2 * CH + G + TOP, f'{SITE.c["isler"]["baslik"][lang]}: {names}')
+    s.defs.append(f'<clipPath id="ci"><path d="M0 {IH}V{R}A{R} {R} 0 0 1 {R} 0H{CW - R}'
+                  f'A{R} {R} 0 0 1 {CW} {R}V{IH}Z"/></clipPath>')
+    icons = set()
+
+    def icon(w):
+        """Yayınlandığı mağazanın ikonu (sitedeki bağlantı düğmesi)."""
+        host = re.match(r"https?://(?:www\.)?([^/]+)", (w.get("baglantilar") or [""])[0])
+        if not host:
+            return ""
+        key = host.group(1).replace(".", "-")
+        f = SITE.assets / "ikon" / f"{key}.webp"
+        if not f.exists():
+            return ""
+        if key not in icons:
+            icons.add(key)
+            s.defs.append(f'<image id="i-{key}" href="{data_uri(f.read_bytes())}" width="22" height="22"/>')
+        return f'<use href="#i-{key}" x="{CW - P - 22}" y="{CH - 37}"/>'
+
+    def card(w, lines):
+        name, meta = w["baslik"][lang], (w.get("meta") or w.get("musteri") or "").strip()
+        size = min(18.5, (CW - 2 * P) / measure(name, "B", 700, 1))
+        img = cover_webp(SITE.image(w["gorsel"]), 512, 288)
+        return (card_bg(CW, CH, R)
+                + f'<image href="{data_uri(img)}" width="{CW}" height="{IH}" '
+                  f'preserveAspectRatio="xMidYMid slice" clip-path="url(#ci)"/>'
+                + s.text(P, IH + 32, name, "B", 700, size, C["ink"])
+                + "".join(s.text(P, IH + 57 + j * 21, t, "N", 400, 14.5, C["ink2"]) for j, t in enumerate(lines))
+                + (s.text(P, CH - 21, meta, "N", 700, 13, C["ink"]) if meta else "") + icon(w))
+
+    cards = [card(w, d) for w, d in zip(ws, desc)]
+    half = math.ceil(len(cards) / 2)
+    strip_frame(s, lane(s, "r1", cards[:half], TOP, CW + G, G)
+                + lane(s, "r2", cards[half:], TOP + CH + G, CW + G, G, reverse=True), TOP, TOP + 2 * CH + G)
+    return s.render()
+
+
+# ---------------------------------------------------------------- yorumlar
+def reviews(lang):
+    y = SITE.c["yorumlar"]
+    W, CW, G, P, TOP = 1200, 340, 16, 20, 100
+    LH = 21.5
+
+    # Puan ve sipariş Bionluk profilindeki hâliyle (panelden). Yorum listesinden ortalama
+    # hesaplanmaz: liste platformdan geride kalabiliyor, iki farklı puan çelişirdi.
+    src, rate, orders = y["kaynak"], y["profilPuan"], y["profilSiparis"]
+    parts = {
+        "tr": [(src, 1), ("’ta ", 0), (f"{rate} ", 1), ("puan · ", 0), (f"{orders} ", 1), ("sipariş", 0)],
+        "en": [(f"{rate} ", 1), ("rating · ", 0), (f"{orders} ", 1), ("orders on ", 0), (src, 1)],
+    }[lang]
+
+    # Aynı metin iki kez yazılmışsa bir kez göster
+    seen, items = set(), []
+    for r in (r for r in y["ogeler"] if r.get("yorum")):
+        ym = r["yorum"] if isinstance(r["yorum"], dict) else {"tr": r["yorum"], "en": r["yorum"]}
+        txt = " ".join(ym[lang].split())
+        if txt.lower() not in seen:
+            seen.add(txt.lower())
+            items.append((wrap(txt, "N", 600, 14.5, CW - 2 * P), r["ad"], lang == "en" and ym["en"] != ym["tr"]))
+
+    half = math.ceil(len(items) / 2)
+    rows = [items[:half], items[half:]]
+    # Yorum kesilmez: her satır kendi en uzun yorumuna göre yükselir.
+    heights = [round(34 + max(len(ln) * LH + (20 if tr else 0) for ln, _, tr in row) + 46) for row in rows]
+    s = Svg(W, TOP + sum(heights) + G + 28, f'{"".join(t for t, _ in parts)} — {y["baslik"][lang]}')
+
+    x, badge = 92, ""
+    for t, bold in parts:
+        badge += s.text(x, 56, t.strip(), "N", 800 if bold else 600, 16, C["ink"] if bold else C["ink2"])
+        x += measure(t, "N", 800 if bold else 600, 16)
+    ico = (SITE.assets / "ikon" / "bionluk-com.webp").read_bytes()
+    badge = (f'<g transform="translate(40 26)">{card_bg(round(x + 22 - 40), 48, 24)}</g>'
+             f'<image href="{data_uri(ico)}" x="58" y="38" width="24" height="24"/>' + badge)
+
+    def card(lines, ad, translated, h):
+        end = 34 + len(lines) * LH
+        note = ""
+        if translated:  # alıntılar Türkçe yazıldı; İngilizcesi çeviri, sitede de böyle belirtiliyor
+            note = s.text(P, end - 1, "Translated from Turkish", "N", 600, 11.5, C["ink2"],
+                          extra=' font-style="italic" opacity=".75"')
+            end += 20
+        ly = end - 8
         name = "@" + (ad[:3] if len(ad) > 3 else ad[:1]) + "***"  # sitedeki adMaskele
-        return (f'<rect x="{x}" y="{y}" width="{CW}" height="{CH}" rx="18" fill="{C["card"]}" '
-                f'stroke="{C["line"]}" filter="url(#sh)"/>' + st
-                + s.text(x + CW - 22, y + 50, "”", "B", 800, 56, C["balSoft"], anchor="end")
-                + "".join(s.text(x + 24, y + 62 + j * 21.5, ln, "N", 600, 14.5, C["ink"])
-                          for j, ln in enumerate(lines))
-                + s.text(x + 24, y + CH - 20, name, "N", 800, 13, C["balInk"])
-                + s.text(x + CW - 24, y + CH - 20, "Bionluk", "N", 700, 12, C["ink2"], anchor="end"))
+        return (card_bg(CW, h, 18)
+                + "".join(s.text(P, 34 + j * LH, t, "N", 600, 14.5, C["ink"]) for j, t in enumerate(lines)) + note
+                + f'<path d="M{P} {ly:.1f}H{CW - P}" stroke="{C["line"]}"/>'
+                  f'<circle cx="{P + 13}" cy="{ly + 24:.1f}" r="13" fill="#F3EDE5"/>'
+                + s.text(P + 13, ly + 28.5, ad[:1].upper(), "B", 800, 13, C["ink"], anchor="middle")
+                + s.text(P + 35, ly + 28.5, name, "N", 800, 13, C["ink2"])
+                + s.text(CW - P, ly + 28.5, src, "N", 700, 12, C["ink2"], anchor="end"))
 
-    span = len(cards) * (CW + G)
-    track = "".join(card(f"{k}{i}", 24 + k * span + i * (CW + G), *cd)
-                    for k in (0, 1) for i, cd in enumerate(cards))
-    b.append(f'<g class="ray">{track}</g>')
-    b.append(f'<rect x="0" y="{TOP - 12}" width="72" height="{CH + 40}" fill="url(#fl)"/>'
-             f'<rect x="{W - 72}" y="{TOP - 12}" width="72" height="{CH + 40}" fill="url(#fr)"/>')
-    b.append("</g>")
-    b.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="28" fill="none" stroke="{C["line"]}"/>')
-    s.css.append(motion(f".ray{{animation:kay {span / 38:.0f}s linear infinite}}")
-                 + f"@keyframes kay{{to{{transform:translateX(-{span}px)}}}}")
+    tops = [TOP, TOP + heights[0] + G]
+    body = "".join(lane(s, f"r{i + 1}", [card(*it, h) for it in row], t, CW + G, G, reverse=bool(i))
+                   for i, (row, h, t) in enumerate(zip(rows, heights, tops)))
+    strip_frame(s, badge + body, TOP, tops[1] + heights[1])
     return s.render()
 
 
@@ -510,7 +581,7 @@ def thinking():
     return s.render()
 
 
-# ---------------------------------------------------------------- işler
+# ---------------------------------------------------------------- düğmeler
 def slug(s):
     s = s.lower().translate(str.maketrans("çğıöşüâî", "cgiosuai"))
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -556,19 +627,22 @@ def main():
     print("assets/")
     for lang in ("en", "tr"):
         write(f"hero-{lang}.svg", hero(lang))
+        write(f"work-{lang}.svg", works(lang))
         write(f"reviews-{lang}.svg", reviews(lang))
     write("mascot-thinking.svg", thinking())
 
     for src, dst in (("hakkimda", "about"), ("maskot-tam", "full")):
         write(f"mascot/{dst}.webp", SITE.image(f"/assets/maskot/{src}.webp"))
 
-    write("button/start-en.svg", button("Tell us about your project", True, arrow=True))
-    write("button/start-tr.svg", button("Projenizi anlatın", True, arrow=True))
-    for name in ("icmsamet.com", "LinkedIn", "Instagram"):
+    for lang in ("en", "tr"):
+        write(f"button/start-{lang}.svg", button(SITE.c["iletisim"]["baslik"][lang], True, arrow=True))
+    for name in ("icmsamet.com", "LinkedIn", "Instagram", "YouTube", "TikTok"):
         write(f"button/{slug(name)}.svg", button(name, False))
 
     v = stats_vars()
-    print(f"\nrakamlar: {v['yil']} yıl · {v['puan']} / 5 · {v['yorum']} yorum · {v['musteri']} müşteri")
+    y = SITE.c["yorumlar"]
+    print(f"\nrakamlar: {v['yil']} yıl · {v['is']} iş · {v['yorum']} yorum · "
+          f"{y['kaynak']} {y['profilPuan']} puan, {y['profilSiparis']} sipariş")
 
 
 if __name__ == "__main__":
